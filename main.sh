@@ -67,3 +67,68 @@ do
     echo "${pids[i]}        ${bt[i]}        ${at[i]}        ${priority[i]}"
 done
 echo "================================================="
+declare -a visited
+declare -a start_time
+declare -a ct
+declare -a execution_order
+current_time=0
+completed=0
+for ((i=0; i<n; i++))
+do
+    visited[i]=0
+done
+while (( completed < n ))
+do
+    selected=-1
+    for ((i=0; i<n; i++))
+    do
+        if (( visited[i] == 0 && at[i] <= current_time ))
+        then
+            if (( selected == -1 ))
+            then
+                selected=$i
+            elif (( priority[i] < priority[selected] ))
+            then
+                selected=$i
+            elif (( priority[i] == priority[selected] ))
+            then
+                if (( bt[i] < bt[selected] ))
+                then
+                    selected=$i
+                elif (( bt[i] == bt[selected] && at[i] < at[selected] ))
+                then
+                    selected=$i
+                fi
+            fi
+        fi
+    done
+    if (( selected == -1 ))
+    then
+        for ((i=0; i<n; i++))
+        do
+            if (( visited[i] == 0 ))
+            then
+                if (( selected == -1 || at[i] < at[selected] ))
+                then
+                    selected=$i
+                fi
+            fi
+        done
+        current_time=${at[selected]}
+        continue
+    fi
+    start_time[selected]=$current_time
+    current_time=$((current_time + bt[selected]))
+    ct[selected]=$current_time
+    visited[selected]=1
+    execution_order+=( "${pids[selected]}" )
+    ((completed++))
+done
+echo ""
+echo "========== Execution Sequence =========="
+for ((i=0; i<n; i++))
+do
+    echo -n "${execution_order[i]} "
+done
+echo ""
+echo "========================================="
