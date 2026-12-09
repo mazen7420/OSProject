@@ -114,16 +114,47 @@ do
                 fi
             fi
         done
+        echo "CPU Idle from $current_time to ${at[selected]}"
         current_time=${at[selected]}
         continue
     fi
     start_time[selected]=$current_time
     current_time=$((current_time + bt[selected]))
     ct[selected]=$current_time
+    echo "Current Time = $current_time"
     visited[selected]=1
     execution_order+=( "${pids[selected]}" )
     ((completed++))
 done
+echo ""
+echo "========== Completion Time =========="
+echo "PID       CT"
+
+for ((i=0; i<n; i++))
+do
+    echo "${pids[i]}        ${ct[i]}"
+done
+
+echo "====================================="
+echo "========== Turnaround Time =========="
+echo "PID       TAT"
+
+for ((i=0; i<n; i++))
+do
+    tat[i]=$((ct[i] - at[i]))
+    echo "${pids[i]}        ${tat[i]}"
+done
+echo ""
+echo "========== Waiting Time =========="
+echo "PID       WT"
+
+for ((i=0; i<n; i++))
+do
+    wt[i]=$((tat[i] - bt[i]))
+    echo "${pids[i]}        ${wt[i]}"
+done
+
+echo "====================================="
 echo ""
 echo "========== Execution Sequence =========="
 for ((i=0; i<n; i++))
