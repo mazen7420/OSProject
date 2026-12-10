@@ -153,10 +153,10 @@ echo ""
 echo "========== Execution Sequence =========="
 for ((i=0; i<n; i++))
 do
-    echo -n "P${execution_order[i]} "
+    echo -n "${execution_order[i]} "
     if ((n>i+1))
     then
-        echo -n "<"
+        echo -n "-->"
     fi    
 done
 echo ""
