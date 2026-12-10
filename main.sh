@@ -71,6 +71,13 @@ declare -a visited
 declare -a start_time
 declare -a ct
 declare -a execution_order
+
+# MEMBER 4: Gantt Chart Arrays
+declare -a gantt_pid
+declare -a gantt_start
+declare -a gantt_end
+gantt_count=0
+
 current_time=0
 completed=0
 for ((i=0; i<n; i++))
@@ -114,11 +121,25 @@ do
                 fi
             fi
         done
+
+        # MEMBER 4: Record CPU Idle
+        gantt_pid[gantt_count]="IDLE"
+        gantt_start[gantt_count]=$current_time
+        gantt_end[gantt_count]=${at[selected]}
+        ((gantt_count++))
+
         echo "CPU Idle from $current_time to ${at[selected]}"
         current_time=${at[selected]}
         continue
     fi
     start_time[selected]=$current_time
+
+    # MEMBER 4: Record Process in Gantt Chart
+    gantt_pid[gantt_count]=${pids[selected]}
+    gantt_start[gantt_count]=$current_time
+    gantt_end[gantt_count]=$((current_time + bt[selected]))
+    ((gantt_count++))
+
     current_time=$((current_time + bt[selected]))
     ct[selected]=$current_time
     echo "Current Time = $current_time"
@@ -126,13 +147,58 @@ do
     execution_order+=( "${pids[selected]}" )
     ((completed++))
 done
+
+# MEMBER 4: Display Execution Sequence
+echo ""
+echo "========== Execution Sequence =========="
+for ((i=0; i<n; i++))
+do
+    echo -n "P${execution_order[i]} "
+    if ((n>i+1))
+    then
+        echo -n "<"
+    fi    
+done
+echo ""
+echo "========================================="
+
+# MEMBER 4: Display Gantt Chart
+echo ""
+echo "============== Gantt Chart =============="
+for ((i=0; i<gantt_count; i++))
+do
+    printf "| %-8s " "${gantt_pid[i]}"
+done
+echo "|"
+
+printf "%-10s" "${gantt_start[0]}"
+
+for ((i=0; i<gantt_count; i++))
+do
+    printf "%-12s" "${gantt_end[i]}"
+done
+echo ""
+echo "========================================="
+
+# MEMBER 4: Display Start and End Times
+echo ""
+echo "========== Start & End Times =========="
+echo "PID       Start       End"
+
+for ((i=0; i<n; i++))
+do
+    echo "  ${pids[i]}        ${start_time[i]}           ${ct[i]}"
+done
+
+echo "========================================"
+
 echo ""
 echo "========== Completion Time =========="
 echo "PID       CT"
 
 for ((i=0; i<n; i++))
 do
-    echo "${pids[i]}        ${ct[i]}"
+    echo "${pids[i]}         ${ct[i]}"
 done
 
 echo "====================================="
@@ -142,7 +208,7 @@ echo "PID       TAT"
 for ((i=0; i<n; i++))
 do
     tat[i]=$((ct[i] - at[i]))
-    echo "${pids[i]}        ${tat[i]}"
+    echo "${pids[i]}          ${tat[i]}"
 done
 echo ""
 echo "========== Waiting Time =========="
@@ -151,15 +217,26 @@ echo "PID       WT"
 for ((i=0; i<n; i++))
 do
     wt[i]=$((tat[i] - bt[i]))
-    echo "${pids[i]}        ${wt[i]}"
+    echo "${pids[i]}         ${wt[i]}"
 done
 
 echo "====================================="
-echo ""
-echo "========== Execution Sequence =========="
+
+# MEMBER 4: Calculate Average Waiting Time
+# and Average Turnaround Time
+
+total_wt=0
+total_tat=0
+
 for ((i=0; i<n; i++))
 do
-    echo -n "${execution_order[i]} "
+    total_wt=$((total_wt + wt[i]))
+    total_tat=$((total_tat + tat[i]))
 done
+
+avg_wt=$(awk "BEGIN {printf \"%.2f\", $total_wt / $n}")
+avg_tat=$(awk "BEGIN {printf \"%.2f\", $total_tat / $n}")
+
 echo ""
-echo "========================================="
+echo "Average Waiting Time = $avg_wt"
+echo "Average Turnaround Time = $avg_tat"
